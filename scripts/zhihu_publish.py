@@ -38,8 +38,13 @@ def main():
     ap.add_argument("--md", required=True)
     ap.add_argument("--title", default="")
     ap.add_argument("--dry-run", action="store_true", help="注入并检查，不点发布")
+    ap.add_argument("--edit-url", default="", help="编辑已发布文章：到该 URL 全选替换后点更新")
     args = ap.parse_args()
 
+    raw = open(args.md, encoding="utf-8").read()
+    if not args.dry_run and "github.com/" not in raw:
+        print("拒绝发布：文章内没有 GitHub 链接（流程要求先有仓库，再发文章）", file=sys.stderr)
+        sys.exit(5)
     html = md_to_html(args.md)
     title = args.title or open(args.md, encoding="utf-8").readline().strip().lstrip("# ").strip()
     to_clipboard(html)
@@ -49,7 +54,8 @@ def main():
         b = p.chromium.connect_over_cdp(CDP)
         ctx = b.contexts[0] if b.contexts else b.new_context()
         page = ctx.new_page()
-        page.goto("https://zhuanlan.zhihu.com/write", wait_until="domcontentloaded", timeout=25000)
+        target = args.edit_url or "https://zhuanlan.zhihu.com/write"
+        page.goto(target, wait_until="domcontentloaded", timeout=25000)
         page.wait_for_timeout(2500)
         if "signin" in page.url or "login" in page.url:
             print("未登录知乎", file=sys.stderr)
@@ -63,6 +69,8 @@ def main():
         # 正文：点进 contenteditable 后 Ctrl+V
         ed = page.locator("div[contenteditable='true']").first
         ed.click()
+        if args.edit_url:
+            page.keyboard.press("Control+A")
         page.keyboard.press("Control+V")
         page.wait_for_timeout(3500)
         body = ed.inner_text()
@@ -76,7 +84,7 @@ def main():
             return
 
         # 发布
-        pub = page.get_by_text("发布", exact=True)
+        pub = page.get_by_text("更新" if args.edit_url else "发布", exact=True)
         if not pub.count():
             print("找不到发布按钮", file=sys.stderr)
             sys.exit(3)
@@ -85,7 +93,8 @@ def main():
 
         # 发布设置弹窗里可能还有一次「发布」
         for _ in range(2):
-            modal_pub = page.locator("[class*='Modal'] button, [class*='modal'] button").filter(has_text="发布")
+            kw = "更新" if args.edit_url else "发布"
+            modal_pub = page.locator("[class*='Modal'] button, [class*='modal'] button").filter(has_text=kw)
             if modal_pub.count():
                 modal_pub.last.click()
                 page.wait_for_timeout(3000)
@@ -94,7 +103,7 @@ def main():
 
         page.wait_for_timeout(4000)
         url = page.url
-        ok = "/edit" not in url or "发布成功" in page.content()
+        ok = "/edit" not in url or "成功" in page.content()
         print(f"result: {'published' if ok else 'unknown'} url={url}")
         if not ok:
             print("发布可能未完成，请到知乎个人主页确认", file=sys.stderr)

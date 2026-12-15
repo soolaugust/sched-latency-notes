@@ -2,7 +2,8 @@
 
 一篇关于 Linux EEVDF 基础时间片与 cgroup 配额如何影响唤醒尾延迟的实测记录。
 
-- 文章：[调大时间片并不一定能解决调度尾延迟](articles/01-base-slice.md)
+- 知乎：[调大时间片并不一定能解决调度尾延迟](https://zhuanlan.zhihu.com/p/2116146262689031992)
+- 文章原文：[articles/01-base-slice.md](articles/01-base-slice.md)
 - 数据：`evidence/cgroup.csv`（配额/权重）、`evidence/vm_slice.csv`（基础时间片 8/2 vCPU）
 - 脚本：`scripts/workload.py`（唤醒延迟测量）、`scripts/p3_slice.py`（sched_switch 片长解析）
 
