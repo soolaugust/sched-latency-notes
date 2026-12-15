@@ -49,17 +49,25 @@ def main():
     title = args.title or open(args.md, encoding="utf-8").readline().strip().lstrip("# ").strip()
     to_clipboard(html)
 
+    from cdp_util import ensure_cdp
+    ensure_cdp(CDP, hint="知乎自动发布依赖 Edge 的登录态，端口必须可用")
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         b = p.chromium.connect_over_cdp(CDP)
         ctx = b.contexts[0] if b.contexts else b.new_context()
         page = ctx.new_page()
+
+        def bye(code=0):
+            try: page.close()
+            except Exception: pass
+            sys.exit(code)
+
         target = args.edit_url or "https://zhuanlan.zhihu.com/write"
         page.goto(target, wait_until="domcontentloaded", timeout=25000)
         page.wait_for_timeout(2500)
         if "signin" in page.url or "login" in page.url:
             print("未登录知乎", file=sys.stderr)
-            sys.exit(2)
+            bye(2)
 
         # 标题
         ta = page.locator("textarea").first
@@ -77,7 +85,7 @@ def main():
         expect = len(re.sub(r"\s", "", re.sub(r"[#*`>|\-]", "", raw)))
         if len(re.sub(r"\s", "", body)) < 0.6 * expect:
             print(f"正文注入失败：len={len(body)}, expect≈{expect}", file=sys.stderr)
-            sys.exit(3)
+            bye(3)
         print(f"正文已注入 {len(body)} 字符，标题：{title}")
 
         if args.dry_run:
@@ -106,9 +114,10 @@ def main():
         url = page.url
         ok = "/edit" not in url or "成功" in page.content()
         print(f"result: {'published' if ok else 'unknown'} url={url}")
+        bye(0)
         if not ok:
             print("发布可能未完成，请到知乎个人主页确认", file=sys.stderr)
-            sys.exit(4)
+            bye(4)
 
 
 if __name__ == "__main__":

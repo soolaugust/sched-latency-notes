@@ -22,3 +22,14 @@ qemu-system-x86_64 -kernel /boot/vmlinuz-... -initrd initrd.gz \
 ## 结论
 
 同一个内核参数在两组负载下给出相反方向的最优值：8 vCPU 上加大基础时间片双方都变好，2 vCPU 上对照线程 p99 从 4.1ms 升到 11.1ms。
+
+## 前置条件
+
+知乎发布走本机浏览器调试端口，先确认：
+
+```bash
+curl -s http://127.0.0.1:9223/json/version   # 有 JSON 才可用
+msedge --remote-debugging-port=9223          # 没有则这样启动 Edge 并登录知乎
+```
+
+脚本连不上端口时以退出码 6 报错，不会打开任何标签页。

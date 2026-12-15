@@ -45,6 +45,8 @@ def main():
     to_clipboard(html)
     print(f"已把渲染后的正文放到剪贴板（{len(html)} 字符）")
 
+    from cdp_util import ensure_cdp
+    ensure_cdp(args.cdp, hint="知乎自动发布依赖 Edge 的登录态，端口必须可用")
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         b = p.chromium.connect_over_cdp(args.cdp)
