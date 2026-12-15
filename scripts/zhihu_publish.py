@@ -74,8 +74,9 @@ def main():
         page.keyboard.press("Control+V")
         page.wait_for_timeout(3500)
         body = ed.inner_text()
-        if len(body) < 300 or "2.894" not in body:
-            print(f"正文注入失败：len={len(body)}", file=sys.stderr)
+        expect = len(re.sub(r"\s", "", re.sub(r"[#*`>|\-]", "", raw)))
+        if len(re.sub(r"\s", "", body)) < 0.6 * expect:
+            print(f"正文注入失败：len={len(body)}, expect≈{expect}", file=sys.stderr)
             sys.exit(3)
         print(f"正文已注入 {len(body)} 字符，标题：{title}")
 
