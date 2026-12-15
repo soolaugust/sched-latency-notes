@@ -1,0 +1,24 @@
+# QEMU probe: idle_seq bumps on transient nice() dequeue+enqueue (DEQUEUE_SAVE)
+# 2026-12-15
+# Tree: /home/mi/ssd/codes/linux-v4test (7.4-rc6 + 20-patch v4 series)
+# Instrumentation: pr_info in __dequeue_task() when !rq->nr_running
+# Guest: single vCPU, /test runs setpriority(PRIO_PROCESS, 0, 5..7) as the only
+#   runnable userspace task. CPU never enters idle; each nice() does
+#   dequeue_task(DEQUEUE_SAVE) -> enqueue_task(DEQUEUE_SAVE).
+
+== log ==
+[   21.171901] DBG idle_seq_bump cpu=0 pid=67 comm=test seq=0 flags=a
+[   21.172600] DBG clear_local pid=28 comm=pr/ttyS0 reason=seq vlag=19612 seq=0 idle_seq=1 flags=9
+setpriority(5) -> 0
+[   21.178243] DBG idle_seq_bump cpu=0 pid=67 comm=test seq=1 flags=a
+[   21.178566] DBG clear_local pid=28 comm=pr/ttyS0 reason=seq vlag=2345 seq=1 idle_seq=2 flags=9
+setpriority(6) -> 0
+setpriority(7) -> 0
+[   21.180330] DBG idle_seq_bump cpu=0 pid=67 comm=test seq=2 flags=a
+[   21.180584] DBG clear_local pid=28 comm=pr/ttyS0 reason=seq vlag=1834 seq=2 idle_seq=3 flags=9
+[   21.186666] DBG clear_local pid=16 comm=rcu_preempt reason=seq vlag=1700000 seq=0 idle_seq=3 flags=9
+
+# Reading: one nice() on the sole runnable task increments idle_seq even though
+# the CPU never went idle; later wakeups of sleeping tasks compare stale
+# vlag_seq and clear their lag via reason=seq. Confirms Tim Chen's transient
+# dequeue false-positive case dynamically.
