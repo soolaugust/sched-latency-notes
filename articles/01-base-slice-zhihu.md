@@ -64,7 +64,7 @@ QEMU 内写 debugfs 换档。8 vCPU、8 个空转进程：
 - 测量脚本：`workload.py`（唤醒延迟）、`p3_slice.py`（解析 sched_switch 量片长）
 - 内核锚点：`fair.c:85`（默认 700µs）、`fair.c:212`（按 `1 + ilog2(cpus)` 放大）、`core.c:10186`（`cpu.max` 入口）
 
-脚本和数据整理好后会放到 GitHub；想先看哪部分可以留言。
+数据、测量脚本与完整流程都在 GitHub：https://github.com/soolaugust/sched-latency-notes
 
 如果你在自己的机器上测过不同 slice 下的唤醒尾延迟，欢迎把配置和分位数贴出来，尤其是大小核混合的机器——x86 上没有这一层，我没法替你们下结论。
 
