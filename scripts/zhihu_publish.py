@@ -92,23 +92,23 @@ def main():
             print("dry-run：跳过发布")
             return
 
-        # 发布
-        pub = page.get_by_text("更新" if args.edit_url else "发布", exact=True)
-        if not pub.count():
+        # 发布/更新：按钮文本带零宽字符，改用归一化后的精确匹配
+        def click_btn(words):
+            return page.evaluate(
+                """(words) => {
+                    const norm = t => (t||'').replace(/\u200b/g,'').trim();
+                    const bs=[...document.querySelectorAll('button')].filter(b=>words.includes(norm(b.textContent)));
+                    if(!bs.length) return false; bs[bs.length-1].click(); return true;
+                }""", words)
+
+        words = ["更新", "发布"] if args.edit_url else ["发布"]
+        if not click_btn(words):
             print("找不到发布按钮", file=sys.stderr)
             sys.exit(3)
-        pub.first.click()
-        page.wait_for_timeout(2000)
-
-        # 发布设置弹窗里可能还有一次「发布」
-        for _ in range(2):
-            kw = "更新" if args.edit_url else "发布"
-            modal_pub = page.locator("[class*='Modal'] button, [class*='modal'] button").filter(has_text=kw)
-            if modal_pub.count():
-                modal_pub.last.click()
-                page.wait_for_timeout(3000)
-                break
-            page.wait_for_timeout(1000)
+        page.wait_for_timeout(2500)
+        # 弹窗确认（可能没有）
+        click_btn(["发布", "确定", "更新"])
+        page.wait_for_timeout(1500)
 
         page.wait_for_timeout(4000)
         url = page.url
