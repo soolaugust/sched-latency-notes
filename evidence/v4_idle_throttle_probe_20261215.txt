@@ -1,0 +1,25 @@
+# QEMU probe: v4 patch 5 idle branch clears vlag on unthrottle even with Kayra's vlag_seq fix
+# 2026-12-15
+# Tree: /home/mi/ssd/codes/linux-v4test (7.4-rc6 + 20-patch v4 series + cpu_active fix)
+# Config change: CONFIG_CFS_BANDWIDTH=y
+# Instrumentation (temporary, in linux-v4test/kernel/sched/fair.c):
+#   - clear_entity_local_lag(): pr_info before idle/seq clear branches
+#   - tg_unthrottle_up(): pr_info + Kayra's proposed line `p->se.vlag_seq = rq->cfs.idle_seq;`
+# QEMU: -smp 1 -m 512, cgroup2: cpu.max = "10000 100000", two busy shells in /t
+
+== cpu.stat ==
+nr_throttled 2
+throttled_usec 69724
+
+== key log excerpt ==
+[   20.433395] DBG unthrottle pid=69 comm=init curr_is_idle=1 vlag=35944 seq=0 idle_seq=3
+[   20.433535] DBG clear_local pid=69 comm=init reason=idle vlag=35944 seq=3 idle_seq=3 flags=1
+[   20.433647] DBG after_unthrottle pid=69 comm=init vlag=0
+[   20.433707] DBG unthrottle pid=70 comm=init curr_is_idle=1 vlag=124799 seq=0 idle_seq=3
+[   20.433767] DBG clear_local pid=70 comm=init reason=idle vlag=124799 seq=3 idle_seq=3 flags=1
+[   20.433850] DBG after_unthrottle pid=70 comm=init vlag=0
+
+# Reading: after tg_unthrottle_up sets vlag_seq = rq->cfs.idle_seq (seq=3 == idle_seq=3),
+# clear_entity_local_lag still takes the rq->curr == rq->idle branch and zeroes vlag.
+# flags=1 (ENQUEUE_WAKEUP), so the rq->curr == rq->idle check runs before the vlag_seq check.
+# Full VM log: /tmp/vm_cfs/run.log

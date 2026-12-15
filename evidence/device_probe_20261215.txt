@@ -1,0 +1,48 @@
+# Rooted Android 17 device probe (2026-12-15)
+# Device: aarch64, 8 CPUs / 3 clusters (max freqs 3.63 / 4.03 / 4.95 GHz)
+# Kernel: 6.18.21-android17-5-g805aa6adea19-abogki576585092-4k
+# Root: su -> uid=0; tracefs present
+# Sched features: PLACE_LAG PLACE_DEADLINE_INITIAL PLACE_REL_DEADLINE RUN_TO_PARITY
+#   PREEMPT_SHORT ... DELAY_DEQUEUE DELAY_ZERO ... WA_IDLE WA_WEIGHT WA_BIAS ...
+# base_slice_ns default: 2800000
+# cpuctl (v1) groups: all cpu.cfs_quota_us = -1; cpu.shares vary (top-app 5120,
+#   foreground 4096, background 1024); cpuset top-app 0-7, background 0-5
+
+# Probe binary: /tmp/dev_agent.c cross-compiled with Android NDK, static aarch64.
+# CLI: --period-ms 16 --dur <sec> --burst-us <us> [--cpu N] [--cgroup PATH]
+
+== baseline (unpinned) ==
+n=188 missed=0 p50=0.572ms p90=3.781ms p99=8.488ms p999=8.816ms slices=253
+
+== per-CPU pin (period 16ms, burst 1ms, dur 2s) ==
+cpu0: n=125 missed=0 p50=3.253ms p90=3.893ms p99=4.261ms p999=4.770ms slices=130
+cpu3: n=125 missed=0 p50=3.207ms p90=3.750ms p99=4.157ms p999=4.178ms slices=126
+cpu6: n=125 missed=0 p50=0.559ms p90=3.314ms p99=3.400ms p999=3.696ms slices=130
+cpu7: n=125 missed=0 p50=0.542ms p90=3.376ms p99=3.493ms p999=3.741ms slices=127
+unpinned: n=125 missed=0 p50=3.613ms p90=4.167ms p99=7.356ms p999=8.645ms slices=164
+
+== cgroup quota test ==
+# created /dev/cpuctl/exp_test, cpu.cfs_quota_us=5000, cpu.cfs_period_us=100000
+run (--cgroup /dev/cpuctl/exp_test):
+n=153 missed=35 p50=2.866ms p90=9.918ms p99=51.482ms p999=53.046ms slices=223
+cpu.stat:
+nr_periods 33
+nr_throttled 30
+throttled_time 722204222
+nr_bursts 0
+
+== base_slice_ns sweep (period 16ms, burst 4ms, dur 1.5s) ==
+slice=700000   cpu0: n=94 p50=0.430ms p90=3.260ms p99=5.708ms slices=178
+               cpu7: n=94 p50=0.484ms p90=0.547ms p99=0.558ms slices=104
+slice=2800000  cpu0: n=94 p50=0.430ms p90=3.262ms p99=3.678ms slices=180
+               cpu7: n=94 p50=0.484ms p90=0.547ms p99=0.571ms slices=95
+slice=5000000  cpu0: n=94 p50=0.561ms p90=3.266ms p99=3.968ms slices=179
+               cpu7: n=94 p50=0.493ms p90=0.552ms p99=0.559ms slices=104
+(restored to 2800000 after sweep)
+
+== uclamp range check probe (discarded: fixed upstream) ==
+set max=800: r=0
+set min=0xfffffffe: r=0
+getattr: min=2046 max=800
+# Upstream 7.4-rc7 contains 8127ec845 "sched/uclamp: Reject clamp values above
+# SCHED_CAPACITY_SCALE" (2026-11-02) -> already fixed upstream, not used.
