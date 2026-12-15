@@ -5,6 +5,7 @@
 - 知乎：[调大时间片并不一定能解决调度尾延迟](https://zhuanlan.zhihu.com/p/2116146262689031992)
 - 文章原文：[articles/01-base-slice.md](articles/01-base-slice.md)
 - 架构篇：[为什么调参数解决不了移动端调度](articles/02-arch.md) · 知乎：https://zhuanlan.zhihu.com/p/2116147816028435831
+- 交付篇：[原型跑通不等于能交付](articles/03-delivery.md)
 - 数据：`evidence/cgroup.csv`（配额/权重）、`evidence/vm_slice.csv`（基础时间片 8/2 vCPU）
 - 脚本：`scripts/workload.py`（唤醒延迟测量）、`scripts/p3_slice.py`（sched_switch 片长解析）
 
