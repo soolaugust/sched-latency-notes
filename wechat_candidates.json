@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "updated_at": "2026-12-15",
+  "note": "知乎无次数限制，先发知乎；公众号每天 1 篇，从 status=wechat_backup 中选。选择规则见 README「发布节奏」。",
+  "candidates": [
+    {
+      "id": "05-lag-idle-throttle",
+      "title": "CPU 空闲过，任务的 lag 就该清零吗",
+      "file": "articles/05-lag-idle-throttle.md",
+      "zhihu_url": "https://zhuanlan.zhihu.com/p/2116203664406746369",
+      "zhihu_published_at": "2026-12-15",
+      "zhihu_metrics": {
+        "reads": null,
+        "upvotes": null,
+        "comments": null,
+        "favorites": null
+      },
+      "quality_score": 9,
+      "quality_note": "content_gate/term_gate/AI 味审计 0 errors 0 warnings；有 QEMU 实测 + Android 真机探针证据",
+      "status": "wechat_backup",
+      "wechat_url": null,
+      "wechat_published_at": null
+    }
+  ]
+}
